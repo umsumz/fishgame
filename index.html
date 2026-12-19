@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>니모 키우기 🐠</title>
+    <!-- 초등학생이 읽기 쉬운 귀엽고 둥근 한글 폰트 (Jua) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        /* 기본 스타일 및 리셋 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            font-family: 'Jua', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(180deg, #4facfe 0%, #00f2fe 70%, #00c6fb 100%);
+            position: relative;
+        }
+
+        /* 캔버스가 화면 전체를 꽉 채우도록 설정 */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 상단 점수판 UI */
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 18px;
+            background: rgba(255, 255, 255, 0.88);
+            padding: 8px 22px;
+            border-radius: 50px;
+            border: 4px solid #ffffff;
+            box-shadow: 0 6px 15px rgba(0, 100, 150, 0.25);
+            z-index: 10;
+            pointer-events: none;
+            width: max-content;
+            max-width: 92vw;
+        }
+
+        .hud-item {
+            font-size: clamp(1rem, 3.2vw, 1.45rem);
+            color: #0077b6;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .hud-value {
+            color: #ff6b6b;
+            font-size: clamp(1.15rem, 3.6vw, 1.65rem);
+        }
+
+        .hud-level {
+            color: #f77f00;
+        }
+
+        .hud-time {
+            color: #06d6a0;
+        }
+
+        /* 레벨업 알림 배너 */
+        #levelUpBanner {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            background: linear-gradient(90deg, #ffd166, #ff9f1c);
+            color: #fff;
+            font-size: clamp(1.5rem, 5vw, 2.3rem);
+            padding: 10px 30px;
+            border-radius: 40px;
+            border: 4px solid #fff;
+            box-shadow: 0 8px 20px rgba(247, 127, 0, 0.45);
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+            z-index: 15;
+            pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+            opacity: 0;
+            white-space: nowrap;
+        }
+
+        #levelUpBanner.show {
+            transform: translateX(-50%) scale(1);
+            opacity: 1;
+        }
+
+        /* 시작 화면 및 게임 오버 화면 공통 오버레이 */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 70, 120, 0.45);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            border-radius: 35px;
+            padding: 30px 25px;
+            max-width: 480px;
+            width: 92%;
+            border: 8px solid #ffd166;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.25);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        h1 {
+            font-size: clamp(2.4rem, 7.5vw, 3.4rem);
+            color: #ff6b00;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0px #ffe5b4;
+        }
+
+        .subtitle {
+            font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+            color: #495057;
+            margin-bottom: 18px;
+            line-height: 1.4;
+        }
+
+        .instructions {
+            background: #e0f7fa;
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 22px;
+            font-size: clamp(0.95rem, 2.8vw, 1.2rem);
+            color: #006064;
+            line-height: 1.65;
+            text-align: left;
+        }
+
+        .result-box {
+            background: #fff8e1;
+            border: 3px dashed #ffb703;
+            border-radius: 20px;
+            padding: 15px;
+            margin: 15px 0 22px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .result-row {
+            font-size: clamp(1.4rem, 4.8vw, 1.9rem);
+            color: #333;
+        }
+
+        .result-row span {
+            color: #ff5c8a;
+        }
+
+        /* 귀엽고 입체적인 버튼 스타일 */
+        .btn {
+            font-family: 'Jua', sans-serif;
+            font-size: clamp(1.6rem, 5vw, 2.2rem);
+            color: #ffffff;
+            background: linear-gradient(180deg, #ff8fab 0%, #ff5c8a 100%);
+            border: none;
+            border-radius: 50px;
+            padding: 14px 45px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #c9184a, 0 12px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.1s, box-shadow 0.1s;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            filter: brightness(1.05);
+        }
+
+        .btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #c9184a, 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-start {
+            background: linear-gradient(180deg, #06d6a0 0%, #05b384 100%);
+            box-shadow: 0 8px 0 #048a65, 0 12px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-start:active {
+            box-shadow: 0 2px 0 #048a65, 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 효과음 토글 버튼 */
+        #soundBtn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            z-index: 15;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 상단 점수 / 레벨 / 생존 시간 표시 -->
+    <div id="hud">
+        <div class="hud-item">점수: <span id="scoreText" class="hud-value">0</span></div>
+        <div class="hud-item">레벨: <span id="levelText" class="hud-value hud-level">Lv.1 아기 니모</span></div>
+        <div class="hud-item">시간: <span id="timeText" class="hud-value hud-time">0초</span></div>
+    </div>
+
+    <!-- 레벨업 축하 배너 -->
+    <div id="levelUpBanner">🎉 레벨 업!</div>
+
+    <!-- 소리 켜기/끄기 버튼 -->
+    <button id="soundBtn" title="소리 켜기/끄기">🔊</button>
+
+    <!-- 게임 캔버스 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 시작 화면 -->
+    <div id="startScreen" class="overlay">
+        <div class="modal-card">
+            <h1>니모 키우기 🐠</h1>
+            <p class="subtitle">먹이를 먹고 전설의 니모로 진화해 보세요!</p>
+            <div class="instructions">
+                ⌨️ <b>방향키</b>나 👆 <b>마우스/터치</b>로 니모를 움직여요.<br>
+                🍓 먹이를 먹으면 <b>크기가 계속 커지고 레벨업!</b><br>
+                👑 레벨이 오를수록 <b>볼터치, 왕관, 무지개 후광</b>이 생겨요.<br>
+                ⏱️ 시간이 지날수록 <b>뜰채가 빨라지고 늘어나니</b> 조심하세요!
+            </div>
+            <button id="startBtn" class="btn btn-start">시작하기</button>
+        </div>
+    </div>
+
+    <!-- 게임 오버 화면 -->
+    <div id="gameOverScreen" class="overlay hidden">
+        <div class="modal-card">
+            <h1>앗! 잡혔어요!</h1>
+            <p class="subtitle">뜰채에 닿아서 게임이 끝났어요.</p>
+            <div class="result-box">
+                <div class="result-row">최종 점수: <span id="finalScore">0점</span></div>
+                <div class="result-row">도달 레벨: <span id="finalLevel">Lv.1 아기 니모</span></div>
+                <div class="result-row">생존 시간: <span id="finalTime">0초</span></div>
+            </div>
+            <button id="restartBtn" class="btn">다시 하기</button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 기본 설정 및 DOM 요소
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const scoreText = document.getElementById('scoreText');
+        const levelText = document.getElementById('levelText');
+        const timeText = document.getElementById('timeText');
+        const levelUpBanner = document.getElementById('levelUpBanner');
+
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalLevelEl = document.getElementById('finalLevel');
+        const finalTimeEl = document.getElementById('finalTime');
+
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const soundBtn = document.getElementById('soundBtn');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            initSeaweeds();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // ==========================================
+        // 2. Web Audio API 효과음 (외부 파일 불필요)
+        // ==========================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // 먹이 먹을 때 귀여운 뿅! 소리
+        function playEatSound() {
+            if (!soundEnabled || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(980, now + 0.1);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        }
+
+        // 레벨업 팡파레 소리
+        function playLevelUpSound() {
+            if (!soundEnabled || !audioCtx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // 도-미-솔-높은도
+            notes.forEach((freq, idx) => {
+                const startTime = audioCtx.currentTime + idx * 0.08;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.22, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + 0.25);
+            });
+        }
+
+        // 게임 오버 소리
+        function playGameOverSound() {
+            if (!soundEnabled || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(90, now + 0.45);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.5);
+        }
+
+        soundBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        // ==========================================
+        // 3. 레벨 정보 정의
+        // ==========================================
+        function getLevelInfo(currentScore) {
+            if (currentScore < 40) return { level: 1, name: '아기 니모' };
+            if (currentScore < 100) return { level: 2, name: '튼튼 니모' };
+            if (currentScore < 180) return { level: 3, name: '멋쟁이 니모' };
+            if (currentScore < 280) return { level: 4, name: '대장 니모' };
+            const extraLv = 5 + Math.floor((currentScore - 280) / 120);
+            return { level: extraLv, name: '전설의 니모' };
+        }
+
+        let bannerTimer = null;
+        function showLevelUpBanner(lv, name) {
+            levelUpBanner.textContent = `🎉 Lv.${lv} ${name}!`;
+            levelUpBanner.classList.add('show');
+            if (bannerTimer) clearTimeout(bannerTimer);
+            bannerTimer = setTimeout(() => {
+                levelUpBanner.classList.remove('show');
+            }, 2200);
+        }
+
+        // ==========================================
+        // 4. 게임 상태 변수
+        // ==========================================
+        let gameState = 'START';
+        let score = 0;
+        let currentLevel = 1;
+        let currentLevelName = '아기 니모';
+        let survivalTime = 0; // 초 단위
+        let lastNetSpawnTime = 0;
+        let animationId;
+        let lastTime = 0;
+
+        // 배경 및 이펙트 요소
+        let bubbles = [];
+        let seaweeds = [];
+        let particles = []; // 먹이 팡팡 & 레벨별 따라다니는 효과
+
+        // 플레이어 니모
+        const player = {
+            x: 0,
+            y: 0,
+            baseRadius: 22,
+            radius: 22,
+            speed: 5.8,
+            facingRight: true,
+            tailAngle: 0,
+            targetX: null,
+            targetY: null
+        };
+
+        let foods = [];
+        let nets = [];
+
+        const keys = {
+            ArrowUp: false,
+            ArrowDown: false,
+            ArrowLeft: false,
+            ArrowRight: false
+        };
+
+        // ==========================================
+        // 5. 입력 이벤트 (방향키 + 마우스 + 터치)
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (keys.hasOwnProperty(e.key)) {
+                keys[e.key] = true;
+                player.targetX = null;
+                player.targetY = null;
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (keys.hasOwnProperty(e.key)) {
+                keys[e.key] = false;
+            }
+        });
+
+        let isPointerDown = false;
+        function updatePointerTarget(clientX, clientY) {
+            if (gameState !== 'PLAYING') return;
+            player.targetX = clientX;
+            player.targetY = clientY;
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            isPointerDown = true;
+            updatePointerTarget(e.clientX, e.clientY);
+        });
+        canvas.addEventListener('mousemove', (e) => {
+            if (isPointerDown) updatePointerTarget(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => { isPointerDown = false; });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                isPointerDown = true;
+                updatePointerTarget(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                e.preventDefault();
+                updatePointerTarget(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => { isPointerDown = false; });
+
+        // ==========================================
+        // 6. 배경, 먹이, 뜰채, 파티클 생성
+        // ==========================================
+        function initBubbles() {
+            bubbles = [];
+            for (let i = 0; i < 28; i++) {
+                bubbles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 9 + 3,
+                    speed: Math.random() * 1.4 + 0.5,
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function initSeaweeds() {
+            seaweeds = [];
+            const count = Math.floor(width / 85);
+            for (let i = 0; i < count; i++) {
+                seaweeds.push({
+                    x: (i * 85) + Math.random() * 45,
+                    height: Math.random() * 90 + 70,
+                    color: Math.random() > 0.5 ? '#2ecc71' : '#27ae60',
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        const foodColors = ['#ff6b6b', '#ffd166', '#ff9f1c', '#f15bb5', '#fee440', '#9b5de5'];
+
+        function spawnFood() {
+            const margin = 45;
+            const r = Math.random() * 6 + 9;
+            foods.push({
+                x: margin + Math.random() * Math.max(10, width - margin * 2),
+                y: margin + 80 + Math.random() * Math.max(10, height - margin * 2 - 135),
+                r: r,
+                color: foodColors[Math.floor(Math.random() * foodColors.length)],
+                bobPhase: Math.random() * Math.PI * 2
+            });
+        }
+
+        function spawnNet() {
+            const side = Math.floor(Math.random() * 4);
+            let x, y, angle;
+            // 시간에 따라 점점 빨라지는 뜰채 기본 속도
+            const baseSpeed = 2.0 + Math.min(survivalTime * 0.045, 4.5);
+            const radius = 32;
+
+            if (side === 0) { // 왼쪽
+                x = -radius - 25;
+                y = 110 + Math.random() * Math.max(50, height - 220);
+                angle = (Math.random() - 0.5) * 0.9;
+            } else if (side === 1) { // 오른쪽
+                x = width + radius + 25;
+                y = 110 + Math.random() * Math.max(50, height - 220);
+                angle = Math.PI + (Math.random() - 0.5) * 0.9;
+            } else if (side === 2) { // 위쪽
+                x = 100 + Math.random() * Math.max(50, width - 200);
+                y = -radius - 25;
+                angle = Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+            } else { // 아래쪽
+                x = 100 + Math.random() * Math.max(50, width - 200);
+                y = height + radius + 25;
+                angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+            }
+
+            nets.push({
+                x: x,
+                y: y,
+                dirX: Math.cos(angle),
+                dirY: Math.sin(angle),
+                baseSpeed: baseSpeed,
+                radius: radius,
+                angle: angle
+            });
+        }
+
+        function createEatParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3.5 + 1;
+                particles.push({
+                    type: 'dot',
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r: Math.random() * 5 + 3,
+                    color: color,
+                    life: 1.0,
+                    decay: 0.04
+                });
+            }
+        }
+
+        function createTrailParticle() {
+            if (currentLevel === 3 && Math.random() < 0.35) {
+                // Lv.3 멋쟁이 니모: 작은 물방울 이펙트
+                const offsetX = player.facingRight ? -player.radius : player.radius;
+                particles.push({
+                    type: 'bubble',
+                    x: player.x + offsetX + (Math.random() - 0.5) * 15,
+                    y: player.y + (Math.random() - 0.5) * (player.radius * 0.8),
+                    vx: (Math.random() - 0.5) * 0.8,
+                    vy: -Math.random() * 1.5 - 0.5,
+                    r: Math.random() * 4 + 2.5,
+                    color: 'rgba(255,255,255,0.8)',
+                    life: 1.0,
+                    decay: 0.025
+                });
+            } else if (currentLevel >= 5 && Math.random() < 0.55) {
+                // Lv.5 이상 전설의 니모: 반짝이는 별가루 파티클
+                const starColors = ['#ffd166', '#ff8fab', '#72efdd', '#ffffff', '#c77dff'];
+                particles.push({
+                    type: 'star',
+                    x: player.x + (Math.random() - 0.5) * player.radius * 2.2,
+                    y: player.y + (Math.random() - 0.5) * player.radius * 1.6,
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: (Math.random() - 0.5) * 1.4 - 0.4,
+                    r: Math.random() * 6 + 4,
+                    color: starColors[Math.floor(Math.random() * starColors.length)],
+                    life: 1.0,
+                    decay: 0.025
+                });
+            }
+        }
+
+        // ==========================================
+        // 7. 게임 시작 & 종료
+        // ==========================================
+        function startGame() {
+            initAudio();
+            gameState = 'PLAYING';
+            score = 0;
+            currentLevel = 1;
+            currentLevelName = '아기 니모';
+            survivalTime = 0;
+            lastNetSpawnTime = 0;
+
+            scoreText.textContent = '0';
+            levelText.textContent = 'Lv.1 아기 니모';
+            timeText.textContent = '0초';
+            levelUpBanner.classList.remove('show');
+
+            player.x = width / 2;
+            player.y = height / 2;
+            player.radius = player.baseRadius;
+            player.facingRight = true;
+            player.targetX = null;
+            player.targetY = null;
+
+            foods = [];
+            nets = [];
+            particles = [];
+
+            for (let i = 0; i < 6; i++) spawnFood();
+            spawnNet();
+
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+
+            lastTime = performance.now();
+            cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameState = 'GAMEOVER';
+            playGameOverSound();
+            finalScoreEl.textContent = `${score}점`;
+            finalLevelEl.textContent = `Lv.${currentLevel} ${currentLevelName}`;
+            finalTimeEl.textContent = `${Math.floor(survivalTime)}초`;
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        // ==========================================
+        // 8. 그리기 함수들
+        // ==========================================
+        function drawBackground(time) {
+            // 바다 그라데이션
+            const grad = ctx.createLinearGradient(0, 0, 0, height);
+            grad.addColorStop(0, '#4facfe');
+            grad.addColorStop(0.65, '#00f2fe');
+            grad.addColorStop(1, '#00b4d8');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+
+            // 햇살 줄기
+            ctx.save();
+            ctx.globalAlpha = 0.14;
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 5; i++) {
+                const x = (width / 4) * i + Math.sin(time * 0.0005 + i) * 35;
+                ctx.beginPath();
+                ctx.moveTo(x - 45, 0);
+                ctx.lineTo(x + 45, 0);
+                ctx.lineTo(x + 150, height);
+                ctx.lineTo(x - 105, height);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 물방울
+            bubbles.forEach(b => {
+                b.y -= b.speed;
+                b.wobble += 0.03;
+                const drawX = b.x + Math.sin(b.wobble) * 10;
+                if (b.y + b.r < 0) {
+                    b.y = height + b.r;
+                    b.x = Math.random() * width;
+                }
+                ctx.beginPath();
+                ctx.arc(drawX, b.y, b.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+
+            // 모래사장
+            const sandHeight = 55;
+            ctx.fillStyle = '#f4d35e';
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            ctx.lineTo(0, height - sandHeight);
+            for (let x = 0; x <= width; x += 50) {
+                ctx.quadraticCurveTo(x + 25, height - sandHeight - 16, x + 50, height - sandHeight);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+
+            // 해초
+            seaweeds.forEach(sw => {
+                const sway = Math.sin(time * 0.002 + sw.phase) * 18;
+                ctx.strokeStyle = sw.color;
+                ctx.lineWidth = 12;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(sw.x, height - sandHeight + 15);
+                ctx.quadraticCurveTo(
+                    sw.x + sway,
+                    height - sandHeight - sw.height * 0.5,
+                    sw.x + sway * 1.4,
+                    height - sandHeight - sw.height
+                );
+                ctx.stroke();
+            });
+        }
+
+        // '니모를 찾아서' 니모(흰동가리) 디테일하게 그리기 + 레벨별 외형 진화
+        function drawNemo(time) {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+
+            const r = player.radius;
+
+            // [Lv.4] 황금빛 아우라
+            if (currentLevel === 4) {
+                const auraGrad = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.75);
+                auraGrad.addColorStop(0, 'rgba(255, 215, 0, 0.55)');
+                auraGrad.addColorStop(1, 'rgba(255, 215, 0, 0)');
+                ctx.fillStyle = auraGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 1.75, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // [Lv.5 이상] 무지개빛/황금빛 후광
+            if (currentLevel >= 5) {
+                const hue = (time * 0.12) % 360;
+                const rainbowGrad = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 2.0);
+                rainbowGrad.addColorStop(0, `hsla(${hue}, 100%, 70%, 0.6)`);
+                rainbowGrad.addColorStop(0.5, `hsla(${(hue + 90) % 360}, 100%, 65%, 0.35)`);
+                rainbowGrad.addColorStop(1, `hsla(${(hue + 180) % 360}, 100%, 60%, 0)`);
+                ctx.fillStyle = rainbowGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 2.0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 이동 방향에 따라 좌우 반전
+            if (!player.facingRight) {
+                ctx.scale(-1, 1);
+            }
+
+            player.tailAngle += 0.22;
+            const tailWag = Math.sin(player.tailAngle) * (r * 0.24);
+
+            // 1) 꼬리지느러미 (주황색 + 검은 테두리)
+            ctx.fillStyle = '#ff6b00';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.85, 0);
+            ctx.quadraticCurveTo(-r * 1.35, -r * 0.72 + tailWag, -r * 1.5, -r * 0.48 + tailWag);
+            ctx.quadraticCurveTo(-r * 1.38, 0 + tailWag * 0.5, -r * 1.5, r * 0.48 + tailWag);
+            ctx.quadraticCurveTo(-r * 1.35, r * 0.72 + tailWag, -r * 0.85, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#1d1d1d';
+            ctx.lineWidth = Math.max(2, r * 0.08);
+            ctx.stroke();
+
+            // [Lv.3 이상] 꼬리지느러미 끝 반짝임
+            if (currentLevel >= 3) {
+                ctx.strokeStyle = 'rgba(255, 255, 180, 0.9)';
+                ctx.lineWidth = Math.max(2, r * 0.07);
+                ctx.beginPath();
+                ctx.moveTo(-r * 1.48, -r * 0.42 + tailWag);
+                ctx.quadraticCurveTo(-r * 1.36, tailWag * 0.5, -r * 1.48, r * 0.42 + tailWag);
+                ctx.stroke();
+            }
+
+            // 2) 등지느러미 (주황색 + 검은 테두리)
+            ctx.fillStyle = '#ff6b00';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.42, -r * 0.62);
+            ctx.quadraticCurveTo(-r * 0.1, -r * 1.15, r * 0.28, -r * 0.65);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#1d1d1d';
+            ctx.lineWidth = Math.max(2, r * 0.075);
+            ctx.stroke();
+
+            // 3) 배지느러미 (작은 지느러미)
+            ctx.fillStyle = '#ff6b00';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.45, r * 0.58);
+            ctx.quadraticCurveTo(-r * 0.25, r * 0.98, -r * 0.05, r * 0.65);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 4) 몸통 (니모 특유의 선명한 주황색)
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 1.12, r * 0.78, 0, 0, Math.PI * 2);
+            ctx.clip(); // 몸통 안에만 줄무늬가 그려지도록 클리핑
+
+            const bodyGrad = ctx.createRadialGradient(r * 0.2, -r * 0.25, r * 0.1, 0, 0, r * 1.2);
+            bodyGrad.addColorStop(0, '#ff922b');
+            bodyGrad.addColorStop(0.6, '#ff6b00');
+            bodyGrad.addColorStop(1, '#e8590c');
+            ctx.fillStyle = bodyGrad;
+            ctx.fillRect(-r * 1.2, -r, r * 2.4, r * 2);
+
+            // 검은 테두리가 있는 하얀 줄무늬 3개 (Lv.2부터 더 선명하게!)
+            const stripeWidth = currentLevel >= 2 ? Math.max(2.5, r * 0.11) : Math.max(1.8, r * 0.08);
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#1d1d1d';
+            ctx.lineWidth = stripeWidth;
+
+            // 뒷줄무늬 (꼬리 쪽)
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.78, 0, r * 0.14, r * 0.75, 0.05, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 가운데 큰 줄무늬 (앞쪽으로 살짝 볼록)
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.18, -r * 0.85);
+            ctx.quadraticCurveTo(r * 0.18, 0, -r * 0.18, r * 0.85);
+            ctx.lineTo(r * 0.12, r * 0.85);
+            ctx.quadraticCurveTo(r * 0.42, 0, r * 0.12, -r * 0.85);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 앞줄무늬 (얼굴 뒤쪽)
+            ctx.beginPath();
+            ctx.ellipse(r * 0.42, 0, r * 0.15, r * 0.8, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+
+            // 몸통 외곽선
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 1.12, r * 0.78, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = '#1d1d1d';
+            ctx.lineWidth = Math.max(2, r * 0.075);
+            ctx.stroke();
+
+            // 5) 니모의 특징: "행운의 지느러미" (한쪽이 조금 작은 귀여운 옆지느러미!)
+            ctx.save();
+            ctx.translate(r * 0.12, r * 0.18);
+            const finFlutter = Math.sin(player.tailAngle * 1.3) * 0.25;
+            ctx.rotate(0.45 + finFlutter);
+            ctx.fillStyle = '#ff8811';
+            ctx.beginPath();
+            // 정상보다 아담하고 동글동글하게 표현
+            ctx.ellipse(-r * 0.12, 0, r * 0.22, r * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#1d1d1d';
+            ctx.lineWidth = Math.max(1.8, r * 0.065);
+            ctx.stroke();
+            ctx.restore();
+
+            // 6) 크고 귀여운 눈
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(r * 0.68, -r * 0.16, r * 0.23, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#1d1d1d';
+            ctx.lineWidth = Math.max(1.5, r * 0.05);
+            ctx.stroke();
+
+            // 눈동자
+            ctx.fillStyle = '#111111';
+            ctx.beginPath();
+            ctx.arc(r * 0.74, -r * 0.16, r * 0.12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 눈 반짝이
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(r * 0.78, -r * 0.21, r * 0.045, 0, Math.PI * 2);
+            ctx.fill();
+
+            // [Lv.2 이상] 귀여운 분홍 볼터치
+            if (currentLevel >= 2) {
+                ctx.fillStyle = 'rgba(255, 105, 140, 0.65)';
+                ctx.beginPath();
+                ctx.ellipse(r * 0.6, r * 0.18, r * 0.16, r * 0.09, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 7) 웃는 입
+            ctx.strokeStyle = '#1d1d1d';
+            ctx.lineWidth = Math.max(1.8, r * 0.06);
+            ctx.beginPath();
+            ctx.arc(r * 0.92, r * 0.1, r * 0.14, 0.4, Math.PI * 0.85);
+            ctx.stroke();
+
+            // [Lv.4 이상] 머리 위의 귀여운 황금 왕관 👑
+            if (currentLevel >= 4) {
+                ctx.save();
+                ctx.translate(r * 0.48, -r * 0.72);
+                ctx.rotate(0.18);
+                const cw = r * 0.55;
+                const ch = r * 0.42;
+                ctx.fillStyle = '#ffd166';
+                ctx.strokeStyle = '#c98a00';
+                ctx.lineWidth = Math.max(2, r * 0.06);
+                ctx.beginPath();
+                ctx.moveTo(-cw / 2, 0);
+                ctx.lineTo(-cw / 2 - cw * 0.1, -ch * 0.85);
+                ctx.lineTo(-cw * 0.18, -ch * 0.35);
+                ctx.lineTo(0, -ch);
+                ctx.lineTo(cw * 0.18, -ch * 0.35);
+                ctx.lineTo(cw / 2 + cw * 0.1, -ch * 0.85);
+                ctx.lineTo(cw / 2, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 왕관 보석
+                ctx.fillStyle = '#ff4d6d';
+                ctx.beginPath();
+                ctx.arc(0, -ch * 0.28, r * 0.07, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawFoods(time) {
+            foods.forEach(f => {
+                const bobY = Math.sin(time * 0.004 + f.bobPhase) * 4;
+                ctx.save();
+                ctx.translate(f.x, f.y + bobY);
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.beginPath();
+                ctx.arc(0, 0, f.r + 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = f.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, f.r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.beginPath();
+                ctx.arc(-f.r * 0.3, -f.r * 0.3, f.r * 0.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            });
+        }
+
+        function drawNets() {
+            nets.forEach(n => {
+                ctx.save();
+                ctx.translate(n.x, n.y);
+                ctx.rotate(n.angle);
+
+                const r = n.radius;
+
+                // 뜰채 손잡이
+                ctx.strokeStyle = '#8d5524';
+                ctx.lineWidth = 10;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-r, 0);
+                ctx.lineTo(-r - 75, 0);
+                ctx.stroke();
+
+                // 뜰채 그물
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(80, 80, 80, 0.65)';
+                ctx.lineWidth = 1.5;
+                for (let i = -r + 8; i < r; i += 10) {
+                    const span = Math.sqrt(r * r - i * i);
+                    ctx.beginPath();
+                    ctx.moveTo(i, -span);
+                    ctx.lineTo(i, span);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-span, i);
+                    ctx.lineTo(span, i);
+                    ctx.stroke();
+                }
+
+                // 빨간 테두리
+                ctx.strokeStyle = '#e63946';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.restore();
+            });
+        }
+
+        function drawStar(cx, cy, spikes, outerRadius, innerRadius, color) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx;
+            let y = cy;
+            const step = Math.PI / spikes;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        function drawParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                if (p.type === 'star') {
+                    drawStar(p.x, p.y, 5, p.r, p.r * 0.45, p.color);
+                } else if (p.type === 'bubble') {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                    ctx.fill();
+                    ctx.strokeStyle = p.color;
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 9. 게임 로직 업데이트
+        // ==========================================
+        function updateGame(dt) {
+            survivalTime += dt / 1000;
+            timeText.textContent = `${Math.floor(survivalTime)}초`;
+
+            // 1) 플레이어 이동 (방향키)
+            let dx = 0;
+            let dy = 0;
+            if (keys.ArrowLeft) dx -= 1;
+            if (keys.ArrowRight) dx += 1;
+            if (keys.ArrowUp) dy -= 1;
+            if (keys.ArrowDown) dy += 1;
+
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                player.x += (dx / len) * player.speed;
+                player.y += (dy / len) * player.speed;
+                if (dx > 0) player.facingRight = true;
+                if (dx < 0) player.facingRight = false;
+            }
+            // 2) 플레이어 이동 (마우스 / 터치)
+            else if (player.targetX !== null && player.targetY !== null) {
+                const tdx = player.targetX - player.x;
+                const tdy = player.targetY - player.y;
+                const dist = Math.hypot(tdx, tdy);
+                if (dist > 6) {
+                    const moveSpeed = Math.min(player.speed * 1.15, dist * 0.16);
+                    player.x += (tdx / dist) * moveSpeed;
+                    player.y += (tdy / dist) * moveSpeed;
+                    if (tdx > 1) player.facingRight = true;
+                    if (tdx < -1) player.facingRight = false;
+                }
+            }
+
+            // 화면 경계 처리
+            const pad = Math.min(player.radius, Math.min(width, height) * 0.35);
+            player.x = Math.max(pad, Math.min(width - pad, player.x));
+            player.y = Math.max(pad + 65, Math.min(height - pad - 45, player.y));
+
+            // 레벨별 따라다니는 파티클 생성
+            createTrailParticle();
+
+            // 3) 먹이 충돌 체크
+            for (let i = foods.length - 1; i >= 0; i--) {
+                const f = foods[i];
+                const dist = Math.hypot(player.x - f.x, player.y - f.y);
+                if (dist < player.radius + f.r) {
+                    playEatSound();
+                    createEatParticles(f.x, f.y, f.color);
+                    foods.splice(i, 1);
+
+                    score += 10;
+                    scoreText.textContent = score;
+
+                    // 제한 없이 계속 커지는 니모! (아주 부드럽게 성장)
+                    player.radius += 1.6;
+
+                    // 레벨업 체크
+                    const info = getLevelInfo(score);
+                    if (info.level > currentLevel) {
+                        currentLevel = info.level;
+                        currentLevelName = info.name;
+                        levelText.textContent = `Lv.${currentLevel} ${currentLevelName}`;
+                        playLevelUpSound();
+                        showLevelUpBanner(currentLevel, currentLevelName);
+                    }
+
+                    spawnFood();
+                }
+            }
+
+            // 4) 시간이 지날수록 뜰채 추가 (12초마다 1개씩 추가, 최대 7개)
+            if (survivalTime - lastNetSpawnTime >= 12 && nets.length < 7) {
+                spawnNet();
+                lastNetSpawnTime = survivalTime;
+            }
+
+            // 5) 시간이 지날수록 뜰채 속도 증가 & 이동 및 충돌 체크
+            const speedMultiplier = 1 + Math.min(survivalTime * 0.018, 2.2);
+            for (let i = 0; i < nets.length; i++) {
+                const n = nets[i];
+                const currentSpeed = n.baseSpeed * speedMultiplier;
+                n.x += n.dirX * currentSpeed;
+                n.y += n.dirY * currentSpeed;
+
+                if (n.x < -80 || n.x > width + 80) {
+                    n.dirX *= -1;
+                    n.x = Math.max(-80, Math.min(width + 80, n.x));
+                    n.angle = Math.atan2(n.dirY, n.dirX);
+                }
+                if (n.y < -80 || n.y > height + 80) {
+                    n.dirY *= -1;
+                    n.y = Math.max(-80, Math.min(height + 80, n.y));
+                    n.angle = Math.atan2(n.dirY, n.dirX);
+                }
+
+                // 충돌 판정 (아이들이 너무 억울하지 않도록 중심부 기준으로 살짝 너그럽게)
+                const dist = Math.hypot(player.x - n.x, player.y - n.y);
+                if (dist < (player.radius * 0.68) + (n.radius * 0.7)) {
+                    endGame();
+                    return;
+                }
+            }
+        }
+
+        // ==========================================
+        // 10. 메인 게임 루프
+        // ==========================================
+        function gameLoop(timestamp) {
+            const dt = Math.min(timestamp - lastTime, 100);
+            lastTime = timestamp;
+
+            drawBackground(timestamp);
+
+            if (gameState === 'PLAYING') {
+                updateGame(dt);
+                drawFoods(timestamp);
+                drawNemo(timestamp);
+                drawNets();
+                drawParticles();
+            } else {
+                // 시작 화면 배경에서 니모가 귀엽게 헤엄치는 연출
+                player.x = width / 2 + Math.sin(timestamp * 0.001) * 110;
+                player.y = height / 2 + Math.cos(timestamp * 0.002) * 35;
+                player.facingRight = Math.cos(timestamp * 0.001) >= 0;
+                drawNemo(timestamp);
+            }
+
+            if (gameState !== 'GAMEOVER') {
+                animationId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // 초기 실행
+        resizeCanvas();
+        initBubbles();
+        player.x = width / 2;
+        player.y = height / 2;
+        lastTime = performance.now();
+        animationId = requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
